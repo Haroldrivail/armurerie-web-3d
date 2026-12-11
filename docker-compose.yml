@@ -1,0 +1,47 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: armurerie_3d
+      POSTGRES_USER: armurerie
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-armurerie_dev_pass}
+    ports:
+      - '5432:5432'
+    volumes:
+      - pg_data:/var/lib/postgresql/data
+      - ./server/db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U armurerie -d armurerie_3d']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  api:
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PORT: 4000
+      DATABASE_URL: postgres://armurerie:${POSTGRES_PASSWORD:-armurerie_dev_pass}@postgres:5432/armurerie_3d
+      JWT_SECRET: ${JWT_SECRET:-armurerie-3d-enspd-dev-secret-change-me}
+      CORS_ORIGIN: http://localhost:8080,http://localhost:5173
+    ports:
+      - '4000:4000'
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    restart: unless-stopped
+    depends_on:
+      - api
+    ports:
+      - '8080:80'
+
+volumes:
+  pg_data:

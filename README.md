@@ -4,7 +4,7 @@ Plateforme web interactive de présentation et d'exploration mécanique d'armes 
 
 ## Fonctionnalités
 
-- Catalogue de 15 armes classées en 6 catégories avec recherche et filtrage dynamique (catégorie, calibre, fabricant, pays, favoris).
+- Catalogue de 15 armes classées en 6 catégories avec recherche et filtrage dynamique (catégorie, calibre, fabricant, pays, favoris, ...).
 - Visualisation et manipulation 3D temps réel avec Three.js et modèles Blender `.glb` compressés Draco.
 - Survol et clic sur chaque composant avec isolation récursive multi-niveaux, mode Rayon-X et vue éclatée continue (`0 %` à `100 %`).
 - Mode plein écran natif intégrant un cadre d'arborescence flottant au survol (épinglable) et une mini-fiche technique.

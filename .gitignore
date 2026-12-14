@@ -4,5 +4,8 @@ server/node_modules/
 server/dist/
 server/data/
 .env
-.env.local
+.env.*
+!.env.example
 *.log
+*.blend1
+.DS_Store

@@ -1,7 +1,11 @@
 // @vitest-environment jsdom
-import { describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import App from '../App';
+
+afterEach(() => {
+  cleanup();
+});
 
 // Mock Viewer3D pour tester la logique complète d'App, FilterBar, ComponentTree, TechnicalSheet en jsdom
 vi.mock('../components/Viewer3D', () => ({
@@ -89,5 +93,26 @@ describe('Workflow interactif Armurerie 3D (UI complète)', () => {
       expect(screen.getByTestId('viewer-weapon').textContent).toBe('Accuracy International AWM');
     });
     expect(screen.getAllByText('.338 Lapua Magnum').length).toBeGreaterThanOrEqual(2);
+  });
+
+  it('utilise les primitives natives accessibles (landmark search, <dialog>, aria-pressed, bascule mot de passe)', async () => {
+    const { container } = render(<App />);
+
+    // Landmark search sémantique présent
+    expect(screen.getByRole('search')).toBeTruthy();
+
+    // Ouverture de la modale native <dialog> de connexion
+    fireEvent.click(screen.getByRole('button', { name: /^Connexion$/i }));
+    const dialog = container.querySelector('dialog');
+    expect(dialog).toBeTruthy();
+    expect(dialog?.hasAttribute('open')).toBe(true);
+
+    // Bascule visibilité mot de passe avec aria-pressed
+    const togglePwd = screen.getByRole('button', { name: /Afficher le mot de passe/i });
+    expect(togglePwd.getAttribute('aria-pressed')).toBe('false');
+    fireEvent.click(togglePwd);
+    expect(
+      screen.getByRole('button', { name: /Masquer le mot de passe/i }).getAttribute('aria-pressed'),
+    ).toBe('true');
   });
 });

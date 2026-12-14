@@ -4,6 +4,7 @@ import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
 import type pg from 'pg';
 import { createApp } from '../app.js';
+import { createEmbeddedLocalDb } from '../db/localStore.js';
 import { getJwtSecret } from '../middleware/auth.js';
 import { parseXmiCatalogue } from '../services/catalogService.js';
 import type { QueryExecutor } from '../db/pool.js';
@@ -213,5 +214,36 @@ describe('API REST Armurerie 3D', () => {
     const parsed = parseXmiCatalogue(xmi);
     expect(parsed.armes).toHaveLength(1);
     expect(parsed.armes[0].fichesComposants[0].sousPieces[0].nom).toBe('Percuteur');
+  });
+
+  it('base locale embarquée (fallback hors PostgreSQL) couvre health, 15 armes, login Admin/Chercheur et favoris', async () => {
+    const embedded = await createEmbeddedLocalDb(false);
+    const localApp = createApp({ db: embedded.executor, runTx: embedded.runTx, silentLogs: true });
+
+    const health = await request(localApp).get('/api/v1/health');
+    expect(health.status).toBe(200);
+    expect(health.body.status).toBe('ok');
+
+    const armes = await request(localApp).get('/api/v1/armes?page=1&size=100');
+    expect(armes.status).toBe(200);
+    expect(armes.body.items).toHaveLength(15);
+
+    const login = await request(localApp)
+      .post('/api/v1/auth/login')
+      .send({ email: 'admin@armurerie-enspd.cm', password: 'Admin123!' });
+    expect(login.status).toBe(200);
+    expect(login.body.token).toBeTruthy();
+    expect(login.body.user.role).toBe('ADMIN');
+
+    const addFav = await request(localApp)
+      .post('/api/v1/favoris/glock-19')
+      .set('Authorization', `Bearer ${login.body.token}`);
+    expect(addFav.status).toBe(201);
+
+    const listFav = await request(localApp)
+      .get('/api/v1/favoris')
+      .set('Authorization', `Bearer ${login.body.token}`);
+    expect(listFav.status).toBe(200);
+    expect(listFav.body.favoris).toEqual(['glock-19']);
   });
 });

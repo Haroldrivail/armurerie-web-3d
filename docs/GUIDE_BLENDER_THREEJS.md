@@ -9,9 +9,17 @@ Pour que Three.js reconnaisse automatiquement chaque pièce et sous-pièce d'un 
 
 ---
 
-## 2. Préparer automatiquement la hiérarchie dans Blender
+## 2. Ouvrir ou régénérer les scènes `.blend` existantes
 
-Le script [blender_export_template.py](../scripts/blender_export_template.py) crée automatiquement tous les nœuds vides (`Empty`) pré-nommés pour l'arme choisie :
+Les **15 scènes Blender éditables** du catalogue se trouvent déjà dans `blender/<identifiant>.blend` (avec matériaux PBR `Principled BSDF`, chanfreins, hiérarchie Outliner complète et piste NLA `Explode`).
+
+Pour régénérer tous les `.blend` et exporter automatiquement les 15 `.glb` compressés **Draco** depuis Blender :
+
+```bash
+blender --background --python scripts/build_blender_assets.py
+```
+
+Pour préparer uniquement un squelette d'`Empty` pré-nommés via [blender_export_template.py](../scripts/blender_export_template.py) :
 
 1. Ouvrez Blender → onglet **Scripting** → ouvrez `scripts/blender_export_template.py`.
 2. Changez `WEAPON_ID = "glock-19"` (ou l'identifiant d'une autre arme) et cliquez sur **Run Script** (ou en ligne de commande : `blender --background --python scripts/blender_export_template.py -- --weapon glock-19 --save-blend glock19.blend`).

@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:api": "npm --prefix server run dev",
+    "dev:full": "bash -c 'trap \"kill 0\" EXIT; npm --prefix server run dev & npm run dev; wait'",
     "build": "vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",

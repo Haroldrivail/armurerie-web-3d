@@ -4,8 +4,10 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createApp } from './app.js';
-import { getPool } from './db/pool.js';
+import { createEmbeddedLocalDb } from './db/localStore.js';
+import { getPool, withTransaction, type QueryExecutor } from './db/pool.js';
 import { ensureSeeded } from '../db/seed.js';
+import type pg from 'pg';
 
 dotenv.config();
 
@@ -21,21 +23,41 @@ function resolveSchemaPath(): string {
 }
 
 async function start(): Promise<void> {
+  let db: QueryExecutor;
+  let runTx: <T>(fn: (client: pg.PoolClient) => Promise<T>) => Promise<T>;
+
   const pool = getPool();
-  if (process.env.AUTO_MIGRATE !== 'false') {
-    try {
+  try {
+    await pool.query('SELECT 1');
+    if (process.env.AUTO_MIGRATE !== 'false') {
       const schemaSql = await fs.readFile(resolveSchemaPath(), 'utf-8');
       await pool.query(schemaSql);
       await ensureSeeded(pool);
-      console.log('[DB] Schéma et seed initialisés.');
-    } catch (err) {
-      console.warn('[DB] PostgreSQL indisponible au démarrage :', (err as Error).message);
     }
+    db = pool;
+    runTx = (fn) => withTransaction(fn, pool);
+    console.log('[DB] Connecté à PostgreSQL 16 (schéma et seed initialisés).');
+  } catch (err) {
+    await pool.end().catch(() => {});
+    const embedded = await createEmbeddedLocalDb(true);
+    db = embedded.executor;
+    runTx = embedded.runTx;
+    console.log(
+      `[DB] PostgreSQL non configuré localement (${(err as Error).message}) -> base locale persistante activée (server/data/local-db.json, 15 armes + comptes Admin/Chercheur prêts).`,
+    );
   }
 
-  const app = createApp();
-  app.listen(PORT, () => {
+  const app = createApp({ db, runTx });
+  const server = app.listen(PORT, () => {
     console.log(`[API] Armurerie 3D écoute sur http://localhost:${PORT}/api/v1`);
+  });
+
+  server.on('error', (e: NodeJS.ErrnoException) => {
+    if (e.code === 'EADDRINUSE') {
+      console.log(`[API] Port ${PORT} déjà actif — réutilisation de l'instance existante.`);
+      process.exit(0);
+    }
+    throw e;
   });
 }
 

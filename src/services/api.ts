@@ -54,7 +54,17 @@ export async function loadCatalogue(): Promise<{
 }> {
   try {
     const controller = new AbortController();
-    const timer = window.setTimeout(() => controller.abort(), 1800);
+    const timer = window.setTimeout(() => controller.abort(), 1200);
+    const healthRes = await fetch(`${API_BASE}/health`, { signal: controller.signal });
+    const healthJson = (await healthRes.json().catch(() => ({}))) as {
+      status?: string;
+      offline?: boolean;
+    };
+    if (!healthRes.ok || healthJson.offline || healthJson.status === 'offline') {
+      window.clearTimeout(timer);
+      return { source: 'local', data: localCatalogue };
+    }
+
     const [catRes, armesRes] = await Promise.all([
       fetch(`${API_BASE}/categories`, { signal: controller.signal }),
       fetch(`${API_BASE}/armes?page=1&size=100`, { signal: controller.signal }),
